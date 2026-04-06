@@ -23,7 +23,10 @@ catkin_ws/logs/
 .vscode/
 .idea/
 
-# YOLO training outputs and weights
+# YOLO datasets, training outputs, and weights
+yolov5/dataset/
+dataset/
+datasets/
 yolov5/runs/
 yolov5/weights/
 *.pt
