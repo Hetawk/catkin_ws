@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<launch>
+  <!-- ===================================================================
+       MedDef2 Adversarial Defense Demonstration Launch File
+       Maintainer: Enoch Kwateh Dongbo <ekd@ekddigital.com>
+
+       Launches:
+         1. meddef_classifier  — real-time TBCR clean classification
+         2. adversarial_demo   — side-by-side attack vs defense comparison
+
+       Parameters (override on command line with _param:=value):
+         dataset           : tbcr | ccts | scisic | multic  (default: tbcr)
+         full_model_path   : absolute path to full/weights/best.onnx
+         baseline_model_path: absolute path to baseline/weights/best.onnx
+
+       Example:
+         roslaunch jupiterobot2_meddef meddef_demo.launch \
+             full_model_path:=/data2/enoch/ekd_coding_env/ultralytics/runs/classify/train/tbcr/full/weights/best.onnx \
+             baseline_model_path:=/data2/enoch/ekd_coding_env/ultralytics/runs/classify/train/tbcr/baseline/weights/best.onnx
+  =================================================================== -->
+
+  <!-- Shared arguments -->
+  <arg name="dataset"              default="tbcr"/>
+  <arg name="full_model_path"      default="$(env MEDDEF_MODEL_DIR)/$(env MEDDEF_FULL_MODEL)"/>
+  <arg name="baseline_model_path"  default="$(env MEDDEF_MODEL_DIR)/$(env MEDDEF_BASELINE_MODEL)"/>
+
+  <!-- MedDef classifier node — live classification of camera frames -->
+  <node name="meddef_classifier"
+        pkg="jupiterobot2_meddef"
+        type="meddef_classifier.py"
+        output="screen"
+        respawn="true">
+    <param name="model_path"      value="$(arg full_model_path)"/>
+    <param name="variant"         value="full"/>
+    <param name="dataset"         value="$(arg dataset)"/>
+    <param name="conf_threshold"  value="0.5"/>
+  </node>
+
+  <!-- Adversarial demo node — attack vs defense comparison -->
+  <node name="meddef_adversarial_demo"
+        pkg="jupiterobot2_meddef"
+        type="adversarial_demo.py"
+        output="screen"
+        respawn="true">
+    <param name="dataset"              value="$(arg dataset)"/>
+    <param name="full_model_path"      value="$(arg full_model_path)"/>
+    <param name="baseline_model_path"  value="$(arg baseline_model_path)"/>
+  </node>
+
+</launch>

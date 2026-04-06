@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>jupiterobot2_meddef</name>
+  <version>1.0.0</version>
+  <description>MedDef2 adversarial-robust medical image classification ROS package.
+    Integrates the trained MedDef2 Vision Transformer model (TBCR, CCTS variants)
+    into the JupiterRobot2 system, providing real-time TB/cancer classification
+    with adversarial defense demonstration capabilities.
+  </description>
+
+  <maintainer email="ekd@ekddigital.com">Enoch Kwateh Dongbo</maintainer>
+  <license>Apache License 2.0</license>
+
+  <buildtool_depend>catkin</buildtool_depend>
+
+  <build_depend>cv_bridge</build_depend>
+  <build_depend>rospy</build_depend>
+  <build_depend>sensor_msgs</build_depend>
+  <build_depend>std_msgs</build_depend>
+
+  <build_export_depend>cv_bridge</build_export_depend>
+  <build_export_depend>rospy</build_export_depend>
+  <build_export_depend>sensor_msgs</build_export_depend>
+  <build_export_depend>std_msgs</build_export_depend>
+
+  <exec_depend>cv_bridge</exec_depend>
+  <exec_depend>rospy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+
+  <export></export>
+</package>

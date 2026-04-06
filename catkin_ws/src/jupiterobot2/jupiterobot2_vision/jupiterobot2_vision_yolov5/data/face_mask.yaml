@@ -1,0 +1,24 @@
+# Face Mask Detection Dataset Configuration
+# This file configures the YOLOv5 detector for face mask detection
+# Based on the actual training data from yolov5/dataset/mask/data.yaml
+
+# Dataset path - points to your actual training dataset
+path: ../../../../yolov5/dataset/mask
+train: train/images
+val: valid/images
+test: test/images
+
+# Number of classes
+nc: 3
+
+# Class names - MUST match your training data order exactly
+# From yolov5/dataset/mask/data.yaml
+names: ["mask_weared_incorrect", "with_mask", "without_mask"]
+
+# Training metadata (from Roboflow)
+roboflow:
+  workspace: project0-ju8av
+  project: project1-t2rcl
+  version: 1
+  license: MIT
+  url: https://universe.roboflow.com/project0-ju8av/project1-t2rcl/dataset/1

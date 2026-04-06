@@ -1,0 +1,32 @@
+# JupiterRobot2 Python Dependencies
+# Install with: pip install -r requirements.txt
+#
+# Core ROS Python dependencies (already present in ROS Noetic environment):
+#   rospy, cv_bridge, std_msgs, sensor_msgs — provided by ROS
+
+# API / LLM clients
+openai>=1.0.0               # Qwen via DashScope compatible mode
+
+# Secrets management
+python-dotenv>=1.0.0        # Load credentials from .env file
+
+# Audio (XFei TTS)
+websocket-client>=1.6.0
+pydub>=0.25.1
+pygame>=2.5.0
+
+# Computer vision
+opencv-python>=4.8.0
+torch>=2.0.0
+torchvision>=0.15.0
+
+# ONNX inference (MedDef2 deployed models)
+onnxruntime-gpu>=1.16.0     # Use onnxruntime (no -gpu) for CPU-only machines
+onnx>=1.14.0
+
+# GUI
+PyQt5>=5.15.0
+
+# Utilities
+numpy>=1.24.0
+Pillow>=10.0.0

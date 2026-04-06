@@ -1,0 +1,44 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.venv/
+venv/
+env/
+
+# ROS / catkin build artifacts
+build/
+devel/
+install/
+logs/
+catkin_ws/build/
+catkin_ws/devel/
+catkin_ws/install/
+catkin_ws/logs/
+
+# IDE / editor
+.vscode/
+.idea/
+
+# YOLO training outputs and weights
+yolov5/runs/
+yolov5/weights/
+*.pt
+*.pth
+*.onnx
+*.engine
+
+# Common large/generated archives
+*.bag
+*.zip
+*.tar
+*.gz
+
+# Keep runtime audio/video assets tracked.
+# Referenced by partybot, Robot_main, and voice/TTS modules.
+
+# Misc
+*.log

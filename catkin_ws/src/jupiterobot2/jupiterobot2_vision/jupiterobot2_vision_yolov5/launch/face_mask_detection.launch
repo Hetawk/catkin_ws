@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<launch>
+    <!-- 
+    Face Mask Detection Launch File
+    Starts camera and YOLOv5 face mask detection node
+    -->
+
+    <!-- Arguments -->
+    <arg name="camera_enabled" default="true" doc="Enable camera launch" />
+    <arg name="alert_enabled" default="false" doc="Enable speech alerts" />
+    <arg name="show_visualization" default="true" doc="Show detection window" />
+
+    <!-- Camera Launch (Astra Camera) -->
+    <group if="$(arg camera_enabled)">
+        <include file="$(find ros_astra_camera)/launch/astra.launch">
+            <!-- Add camera parameters here if needed -->
+        </include>
+    </group>
+
+    <!-- Face Mask Detection Node -->
+    <node pkg="jupiterobot2_vision_yolov5"
+        type="object_detection_cn.py"
+        name="face_mask_detection"
+        output="screen"
+        respawn="false">
+
+        <!-- Remap topics if needed -->
+        <!-- <remap from="camera/color/image_raw" to="/camera/rgb/image_raw"/> -->
+
+    </node>
+
+    <!-- Face Mask Alert System (Optional) -->
+    <group if="$(arg alert_enabled)">
+        <node pkg="jupiterobot2_vision_yolov5"
+            type="face_mask_alert.py"
+            name="face_mask_alert"
+            output="screen"
+            respawn="false" />
+    </group>
+
+</launch>

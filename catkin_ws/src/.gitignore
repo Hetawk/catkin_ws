@@ -1,0 +1,14 @@
+# Secrets — never commit
+.env
+
+# Python artifacts
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+
+# Build artifacts
+build/
+devel/
+install/
+*.so
