@@ -4,13 +4,11 @@
 adversarial_demo.py — Adversarial attack vs MedDef2 defense demo ROS node
 Maintainer: Enoch Kwateh Dongbo <ekd@ekddigital.com>
 
-Runs a side-by-side comparison:
+Runs a side-by-side comparison using PyTorch models (defense layers preserved):
   1. Classify an image with the BASELINE model (pure ViT, no DAAM defense)
-  2. Apply an adversarial attack (FGSM by default)
+  2. Apply an adversarial attack (FGSM with real gradients)
   3. Classify the attacked image with BASELINE (shows it fails)
   4. Classify the attacked image with FULL MedDef2 (shows defense holds)
-
-This node is the interactive thesis demonstration.
 
 ROS Topics
 ----------
@@ -27,6 +25,7 @@ Publishes:
 """
 
 import os
+import sys
 import json
 import time
 import numpy as np
@@ -41,9 +40,23 @@ from dotenv import load_dotenv
 _env_path = Path(__file__).resolve().parents[5] / '.env'
 load_dotenv(str(_env_path))
 
+# Add ultralytics to path for model class definitions
+_ultralytics_dir = os.getenv('MEDDEF_ULTRALYTICS_DIR', '')
+if _ultralytics_dir and _ultralytics_dir not in sys.path:
+    sys.path.insert(0, _ultralytics_dir)
+
+import torch
+
+
+def _fix_gelu(model):
+    """Patch GELU modules from torch 1.10 checkpoints for torch 2.x compat."""
+    for _, module in model.named_modules():
+        if isinstance(module, torch.nn.GELU) and not hasattr(module, 'approximate'):
+            module.approximate = 'none'
+    return model
+
+
 IMG_SIZE = 224
-IMG_MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
-IMG_STD  = np.array([0.229, 0.224, 0.225], dtype=np.float32)
 
 DATASET_CLASSES = {
     'tbcr':  ['Normal', 'Tuberculosis'],
@@ -56,48 +69,46 @@ DATASET_CLASSES = {
 }
 
 
-def softmax(x):
-    e = np.exp(x - x.max())
-    return e / e.sum()
-
-
 def preprocess(img_bgr):
-    """BGR OpenCV image → normalised float32 NCHW tensor (1,3,H,W)."""
+    """BGR OpenCV image → float32 NCHW tensor (1,3,H,W). No ImageNet norm."""
     import cv2
     img = cv2.resize(img_bgr, (IMG_SIZE, IMG_SIZE))
     img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
-    img = (img - IMG_MEAN) / IMG_STD
     return np.expand_dims(img.transpose(2, 0, 1), 0)   # NCHW
 
 
-def fgsm_attack_numpy(image_nchw, logits, epsilon=0.05):
-    """
-    Approximate FGSM in numpy (no gradient available for ONNX).
-    Uses a sign-random perturbation scaled to epsilon — demonstrates
-    the concept; for proper FGSM use the PyTorch weights directly.
-    """
-    noise = np.sign(np.random.randn(*image_nchw.shape)).astype(np.float32)
-    return np.clip(image_nchw + epsilon * noise, -3.0, 3.0)
+def fgsm_attack(model, image_tensor, true_class, epsilon=0.05):
+    """True FGSM attack using PyTorch autograd."""
+    x = image_tensor.clone().detach().requires_grad_(True)
+    output = model(x)
+    logits = output[1] if isinstance(output, tuple) else output
+    loss = torch.nn.functional.cross_entropy(logits, torch.tensor([true_class]))
+    loss.backward()
+    x_adv = x + epsilon * x.grad.sign()
+    return x_adv.clamp(0, 1).detach()
 
 
-def pgd_attack_numpy(image_nchw, session, input_name, true_class,
-                     epsilon=0.05, alpha=0.01, steps=10):
-    """
-    PGD attack in numpy using ONNX inference for gradient direction
-    approximation (finite difference on a single pixel at a time is too
-    expensive, so we use random-sign PGD as a practical stand-in).
-    """
-    x_adv = image_nchw.copy()
+def pgd_attack(model, image_tensor, true_class,
+               epsilon=0.05, alpha=0.01, steps=10):
+    """PGD attack using PyTorch autograd."""
+    x_adv = image_tensor.clone().detach()
+    x_orig = image_tensor.clone().detach()
     for _ in range(steps):
-        noise = np.sign(np.random.randn(*x_adv.shape)).astype(np.float32)
-        x_adv = x_adv + alpha * noise
-        x_adv = np.clip(x_adv, image_nchw - epsilon, image_nchw + epsilon)
-    return x_adv
+        x_adv.requires_grad_(True)
+        output = model(x_adv)
+        logits = output[1] if isinstance(output, tuple) else output
+        loss = torch.nn.functional.cross_entropy(logits, torch.tensor([true_class]))
+        loss.backward()
+        with torch.no_grad():
+            x_adv = x_adv + alpha * x_adv.grad.sign()
+            x_adv = torch.max(torch.min(x_adv, x_orig + epsilon), x_orig - epsilon)
+            x_adv = x_adv.clamp(0, 1)
+    return x_adv.detach()
 
 
 ATTACK_FN = {
-    'fgsm': fgsm_attack_numpy,
-    'pgd':  pgd_attack_numpy,
+    'fgsm': fgsm_attack,
+    'pgd':  pgd_attack,
 }
 
 
@@ -125,9 +136,9 @@ class AdversarialDemo:
 
         self.classes = DATASET_CLASSES.get(self.dataset, ['class_0', 'class_1'])
 
-        # Load ONNX models
-        self.full_session     = self._load_onnx(self.full_model_path,     'full')
-        self.baseline_session = self._load_onnx(self.baseline_model_path, 'baseline')
+        # Load PyTorch models
+        self.full_model     = self._load_model(self.full_model_path,     'full')
+        self.baseline_model = self._load_model(self.baseline_model_path, 'baseline')
 
         # Publishers
         self.result_pub = rospy.Publisher('/meddef/demo_result', String, queue_size=5)
@@ -139,35 +150,37 @@ class AdversarialDemo:
         rospy.loginfo("[MedDef Demo] Ready. Publish to /meddef/demo_trigger to start.")
         rospy.spin()
 
-    # ── ONNX loader ───────────────────────────────────────────────────────────
+    # ── Model loader ──────────────────────────────────────────────────────────
 
-    def _load_onnx(self, model_path, label):
+    def _load_model(self, model_path, label):
         if not model_path or not os.path.isfile(model_path):
             rospy.logwarn("[MedDef Demo] %s model not found: %s", label, model_path)
             return None
         try:
-            import onnxruntime as ort
-            sess = ort.InferenceSession(
-                model_path,
-                providers=['CUDAExecutionProvider', 'CPUExecutionProvider']
-            )
+            ckpt = torch.load(model_path, map_location='cpu', weights_only=False)
+            model = (ckpt.get('ema') or ckpt.get('model')).float()
+            _fix_gelu(model)
+            model.eval()
             rospy.loginfo("[MedDef Demo] Loaded %s model: %s", label, model_path)
-            return sess
+            return model
         except Exception as e:
             rospy.logerr("[MedDef Demo] Failed to load %s model: %s", label, str(e))
             return None
 
     # ── Inference helper ──────────────────────────────────────────────────────
 
-    def _infer(self, session, inp_nchw):
-        """Run ONNX inference. Returns (predicted_class_str, confidence, all_probs_dict)."""
-        if session is None:
+    def _infer(self, model, inp_tensor):
+        """Run PyTorch inference. Returns (predicted_class_str, confidence, all_probs_dict)."""
+        if model is None:
             return 'N/A', 0.0, {}
-        input_name = session.get_inputs()[0].name
-        logits = session.run(None, {input_name: inp_nchw})[0][0]
-        probs  = softmax(logits)
-        idx    = int(np.argmax(probs))
-        cls    = self.classes[idx] if idx < len(self.classes) else str(idx)
+        with torch.no_grad():
+            output = model(inp_tensor)
+        if isinstance(output, tuple):
+            probs = output[0][0].numpy()
+        else:
+            probs = torch.softmax(output, dim=1)[0].numpy()
+        idx = int(np.argmax(probs))
+        cls = self.classes[idx] if idx < len(self.classes) else str(idx)
         return cls, float(probs[idx]), {
             self.classes[i]: round(float(probs[i]), 4)
             for i in range(len(self.classes))
@@ -199,20 +212,24 @@ class AdversarialDemo:
         t0 = time.time()
 
         # Step 1 — clean classification on both models
-        inp_clean = preprocess(frame)
-        clean_full_cls,     clean_full_conf,     _ = self._infer(self.full_session,     inp_clean)
-        clean_base_cls,     clean_base_conf,     _ = self._infer(self.baseline_session, inp_clean)
+        inp_np = preprocess(frame)
+        inp_tensor = torch.from_numpy(inp_np)
+        clean_full_cls,     clean_full_conf,     _ = self._infer(self.full_model,     inp_tensor)
+        clean_base_cls,     clean_base_conf,     _ = self._infer(self.baseline_model, inp_tensor)
 
-        # Step 2 — generate adversarial example
-        if attack in ATTACK_FN:
-            inp_adv = ATTACK_FN[attack](inp_clean, epsilon)
+        # Step 2 — generate adversarial example using baseline model
+        attack_fn = ATTACK_FN.get(attack, fgsm_attack)
+        # Determine true class from baseline clean prediction
+        true_class = self.classes.index(clean_base_cls) if clean_base_cls in self.classes else 0
+        target_model = self.baseline_model if self.baseline_model is not None else self.full_model
+        if target_model is not None:
+            inp_adv = attack_fn(target_model, inp_tensor, true_class, epsilon=epsilon)
         else:
-            rospy.logwarn("[MedDef Demo] Unknown attack '%s', defaulting to fgsm.", attack)
-            inp_adv = fgsm_attack_numpy(inp_clean, epsilon)
+            inp_adv = inp_tensor
 
         # Step 3 — classify adversarial image on both models
-        adv_full_cls,  adv_full_conf,  _ = self._infer(self.full_session,     inp_adv)
-        adv_base_cls,  adv_base_conf,  _ = self._infer(self.baseline_session, inp_adv)
+        adv_full_cls,  adv_full_conf,  _ = self._infer(self.full_model,     inp_adv)
+        adv_base_cls,  adv_base_conf,  _ = self._infer(self.baseline_model, inp_adv)
 
         elapsed = round((time.time() - t0) * 1000, 1)
 
