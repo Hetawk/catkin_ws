@@ -1,85 +1,172 @@
-# Master Plan: JupiterRobot2 + MedDef Thesis Integration
+# Master Plan: Unified Adversarial Defense Thesis
 
-## MSc Computer Science — Final Thesis Project
+## MSc Computer Science — University of Jinan (济南大学)
 
-**Date:** April 5, 2026  
-**Author:** Enoch (ekd)  
+**Last Updated:** April 7, 2026  
+**Author:** Enoch Kwateh Dongbo (ekd)  
 **Server:** `ssh -p 22 enoch@192.168.252.237`  
-**Server Root:** `/data2/enoch/ekd_coding_env/`
+**Server Root:** `/data2/enoch/ekd_coding_env/`  
+**Python Env:** `/data2/enoch/.virtualenvs/meddef_final/bin/activate`  
+**Thesis TOC:** `py/latex/thesis/ujn_thesis/THESIS_TOC.md`
 
 ---
 
 ## 1. Project Overview
 
-This thesis combines two parallel research tracks into a unified, demonstrable system:
+This thesis combines **three research tracks** into a unified adversarial defense framework spanning CNNs, Vision Transformers, and Large Language Models, with an integrated robotic demonstration platform.
 
-### Track 1: MedDef — Adversarial-Robust Medical AI
+### Track 1: MedDef — CNN Defense (PUBLISHED)
 
-A Vision Transformer (ViT) model with a **Defense-Aware Attention Mechanism (DAAM)** that achieves:
+ResNet backbone + **Defense-Aware Attention Mechanism (DAAM)** comprising AFD + MFE + MSF + Self-Attention.
 
-- High diagnostic accuracy (97–99% clean accuracy)
-- Exceptional adversarial robustness (PGD attack success rate as low as ~2–3%)
-- Resolution of the classic accuracy-robustness trade-off
-- Paradoxical security improvement via unstructured pruning at 30–50%
+- **Codebase:** `py/meddef_winlab/model/meddef/resnet/meddef1/`
+- **Paper:** `latex/ekd_papers/ibmed/main_anonymous.tex`
+- **Datasets:** ROCT (84k images), Chest X-Ray (5.8k images)
+- **Key Results:** 97–99% clean accuracy, PGD ASR ~2–3%, pruning paradox at 30–50% sparsity
+- **Ablation Variants:** Full, No-AFD, No-AFD-MFE, No-AFD-MFE-MSF
+- **Status:** ✅ Published / submitted
 
-**First paper published (ibmed/MedDef):** ResNet backbone + DAAM on ROCT (Retinal OCT) and Chest X-Ray datasets.
+### Track 2: MedDef-VISTA — ViT Defense (IN TRAINING)
 
-**Current work (ultralytics/MedDef2):** Vision Transformer backbone + 6 ablation variants, extended to multiple new medical datasets.
+Vision Transformer + CBAM + FrequencyDefense + PatchConsistency + DefenseModule + Defensive Distillation.
 
-### Track 2: JupiterRobot2 GUI
+- **Codebase:** `py/ultralytics/ultralytics/models/meddef/meddef2/`
+- **Training Scripts:** `py/ultralytics/run/` (`distill_tbcr_final.sh`, `export_onnx.sh`)
+- **Primary Dataset:** TBCR (4,200 images, Normal/Tuberculosis)
+- **Upcoming Datasets:** MULTIC (40k), CCTS (~1k), SCISIC (~2.3k), DermNet (~19.5k)
+- **Ablation Variants:** Full, NoDef, NoFreq, NoPatch, NoCBAM, Baseline — each × 3 stages (stage1, distill_v1, distill_v2)
+- **Status:** 🔄 Distill_v2 training (4/6 complete, 2 in progress)
 
-A ROS 1 (Noetic) interactive robot with:
+### Track 3: LLMShield — LLM Defense (PLANNED)
 
-- Real-time computer vision (camera → YOLOv5)
-- Text-to-Speech (XFei/iFlytek TTS)
-- Speech-to-Text (XFei IAT)
-- LLM interaction (Qwen 3)
-- Robot arm + navigation control
-- PyQt5 GUI interface
+Layered adversarial defense for Large Language Models with pre/mid/post inference guard layers.
 
-**Goal:** Integrate the trained MedDef2 model into the GUI to create a **live adversarial robustness demonstration platform** — the robot can receive a medical image, classify it (Normal/Tuberculosis etc.), demonstrate adversarial attack effects, and show how MedDef defends against them. This becomes a unique, interactive thesis demo.
+- **Codebase:** `py/llm/project0/`
+- **Architecture:** `llmshield/` (general) + `meddef/` (medical-specialized) + `shared/`
+- **Defense Layers:** Intent classification → Policy guardrails → Safety scoring
+- **Targets:** ≥60% ASR reduction, ≤10% latency overhead
+- **Status:** 📋 Architecture defined, code scaffolded, early development
+
+### Integration Platform: JupiterRobot2 GUI
+
+ROS 1 (Noetic) + PyQt5 interactive robot with live defense demonstration.
+
+- **Codebase:** `py/jup/catkin_ws/src/`
+- **Components:** YOLOv5 vision, XFei TTS/STT, Qwen3-32B LLM, MedDef classifier
+- **MedDef Package:** `jupiterobot2_meddef/` (dual backend: PyTorch + ONNX, adversarial demo)
+- **Status:** ✅ Package created, models verified working (full 96.43%, baseline 95.95%)
 
 ---
 
-## 2. Current Status
+## 2. Current Status (April 7, 2026)
 
-### 2.1 Trained Models (TBCR — Tuberculosis Chest X-Ray)
+### 2.1 MedDef-VISTA Distill_v2 Training (T=50, α=0.9)
 
-All 6 ablation variants trained and weights available:
+| Variant  | Epoch   | Top-1 Acc | Top-5 Acc | Loss  | GPU | Status      |
+| -------- | ------- | --------- | --------- | ----- | --- | ----------- |
+| full     | 100/100 | 95.48%    | 100%      | 0.163 | —   | ✅ COMPLETE |
+| no_def   | 100/100 | 94.29%    | 100%      | 0.209 | —   | ✅ COMPLETE |
+| no_freq  | 100/100 | 97.14%    | 100%      | 0.135 | —   | ✅ COMPLETE |
+| no_patch | 100/100 | 95.71%    | 100%      | 0.161 | —   | ✅ COMPLETE |
+| no_cbam  | 100/100 | 94.52%    | 100%      | 0.211 | —   | ✅ COMPLETE |
+| baseline | 100/100 | 95.24%    | 100%      | 0.200 | —   | ✅ COMPLETE |
 
-| Variant    | Weights           | Size        | Description                                     |
-| ---------- | ----------------- | ----------- | ----------------------------------------------- |
-| `full`     | `best.pt` (239MB) | stage1 done | Full model: CBAM + Freq + Patch + DefenseModule |
-| `no_def`   | `best.pt` (211MB) | stage1 done | No DefenseModule                                |
-| `no_freq`  | `best.pt` (239MB) | stage1 done | No FrequencyDefense                             |
-| `no_patch` | `best.pt` (239MB) | stage1 done | No PatchConsistency                             |
-| `no_cbam`  | `best.pt` (237MB) | stage1 done | No CBAM attention                               |
-| `baseline` | `best.pt` (209MB) | stage1 done | Pure ViT (no defenses)                          |
+**All 6 distill_v2 runs COMPLETE.** Adversarial evaluation running on 4 GPUs.
 
-**Path:** `/data2/enoch/ekd_coding_env/ultralytics/runs/classify/train/tbcr/{variant}/weights/best.pt`
+### 2.2 Key Scientific Finding from v1
 
-**Distillation:** Currently running — `full_small` distil done ✓, others in progress.
+> **"Clean-performance gains did not automatically yield robustness gains."**
+>
+> Baseline (pure ViT, no defense) was the MOST robust in stage1 (24.43% mean robust acc).
+> Full model was weakest (15.77% stage1 → 21.37% after distill v1).
+>
+> **Implication:** Defense modules act as feature enhancers but require defensive distillation
+> to transfer that benefit to adversarial robustness. This motivated distill_v2 (T=50, α=0.9).
 
-**Evaluation:** Running via `eval_tbcr_final.sh` — 1/11 complete, 4 GPUs active.
+### 2.3 Completed Tasks
 
-### 2.2 Available Datasets (Server)
+- ✅ Security cleanup: All API keys moved to `.env` with `python-dotenv`
+- ✅ Chinese→English translation: All comments in 6+ files
+- ✅ `jupiterobot2_meddef` ROS package: classifier + adversarial demo + launch file
+- ✅ Thesis TOC: `py/latex/thesis/ujn_thesis/THESIS_TOC.md`
+- ✅ ONNX export script: `py/ultralytics/run/export_onnx.sh`
+- ✅ Server environment: micromamba + ROS Noetic (robostack) + PyTorch CPU + PyQt5
+- ✅ ONNX→PyTorch switch: defense layers (FFT, PatchCon, AdaptiveAvgPool2d) not ONNX-traceable
+- ✅ ROS scripts rewritten for PyTorch inference with real FGSM/PGD attacks
+- ✅ GELU compatibility fix for torch 1.10→2.x checkpoints
+- ✅ Pushed to GitHub: ultralytics (7d6febb), catkin_ws (3453295)
 
-| Dataset      | Task           | Classes                                                               | Images  |
+### 2.4 Available Datasets (Server)
+
 | ------------ | -------------- | --------------------------------------------------------------------- | ------- |
-| `tbcr`       | TB Chest X-Ray | Normal, Tuberculosis                                                  | 4,200   |
-| `ccts`       | CT Cancer Scan | normal, large.cell.carcinoma, adenocarcinoma, squamous.cell.carcinoma | ~1,000  |
-| `scisic`     | Skin Cancer    | 9 classes (melanoma, nevus, BCC, etc.)                                | ~2,300  |
-| `dermnet`    | Dermatology    | 23 disease classes                                                    | ~19,500 |
-| `multic`     | Multi-Cancer   | 8 cancer types                                                        | ~40,000 |
-| `roct`       | Retinal OCT    | CNV, DME, Drusen, Normal                                              | 84,484  |
-| `chest_xray` | Chest X-Ray    | Normal, Pneumonia                                                     | 5,856   |
+| `tbcr` | TB Chest X-Ray | Normal, Tuberculosis | 4,200 |
+| `ccts` | CT Cancer Scan | normal, large.cell.carcinoma, adenocarcinoma, squamous.cell.carcinoma | ~1,000 |
+| `scisic` | Skin Cancer | 9 classes (melanoma, nevus, BCC, etc.) | ~2,300 |
+| `dermnet` | Dermatology | 23 disease classes | ~19,500 |
+| `multic` | Multi-Cancer | 8 cancer types | ~40,000 |
+| `roct` | Retinal OCT | CNV, DME, Drusen, Normal | 84,484 |
+| `chest_xray` | Chest X-Ray | Normal, Pneumonia | 5,856 |
 
-### 2.3 JupiterRobot2 GUI — Current State
+### 2.5 JupiterRobot2 GUI — Current State
 
 **Location (local):** `py/jup/catkin_ws/src/`  
 **Location (server):** `/data2/enoch/ekd_coding_env/jup/catkin_ws/src/`  
 **Status:** Local and server files are **in sync** (same Python/YAML/shell files).  
 **Server has:** Full catkin build artifacts (`build/`, `devel/`)
+
+#### Server Environment (ros_noetic)
+
+Installed via micromamba 2.5.0 + robostack (no sudo required):
+
+```bash
+# Activate
+export MAMBA_ROOT_PREFIX=/data2/enoch/micromamba
+eval "$(~/bin/micromamba shell hook -s bash)"
+micromamba activate ros_noetic
+export LD_LIBRARY_PATH=$CONDA_PREFIX/lib:$LD_LIBRARY_PATH  # cv2 fix
+```
+
+- Python 3.9.18, rospy, cv_bridge, catkin_tools
+- PyTorch 2.8.0+cpu, torchvision 0.23.0+cpu (for inference)
+- PyQt5 5.15.11 (for GUI)
+- GELU fix needed: `module.approximate = 'none'` for torch 1.10 checkpoints on torch 2.x
+
+#### Backend Strategy (PyTorch-first + ONNX optional)
+
+Some defense layers are not ONNX-traceable:
+- `FrequencyDefense`: `torch.fft` ops not supported
+- `PatchConsistency`: data-dependent loops with `.any()` bake as constants
+- `DefenseModule/MultiScaleFeatures`: `AdaptiveAvgPool2d((4,4),(8,8))` on 14×14 maps
+
+Bypassing defenses during ONNX export produces a faithful export (0.000000 diff), but the
+defense-aware head degrades to ~38.81% accuracy when those features are removed.
+
+Current approach is dynamic:
+- **PyTorch (.pt):** primary path for full robustness (all defense layers preserved)
+- **ONNX (.onnx):** optional fallback path for lightweight deployment/benchmarking
+- ROS nodes auto-detect backend from model extension and run accordingly
+
+#### X11 Forwarding (GUI Display)
+
+**Server:** X11Forwarding enabled, xauth present  
+**Mac:** XQuartz required (`brew install --cask xquartz`, needs logout/login after install)
+
+```bash
+# Connect with X11 forwarding
+ssh -X -p 22 enoch@192.168.252.237
+
+# Or with compression for better performance
+ssh -X -C -p 22 enoch@192.168.252.237
+```
+
+#### Model Paths (.env)
+
+```
+MEDDEF_ULTRALYTICS_DIR=/data2/enoch/ekd_coding_env/ultralytics
+MEDDEF_MODEL_DIR=/data2/enoch/ekd_coding_env/ultralytics/runs/classify/train_tbcr_final/tbcr
+MEDDEF_FULL_MODEL=full_small/distill_v2/weights/best.pt
+MEDDEF_BASELINE_MODEL=baseline_small/distill_v2/weights/best.pt
+```
 
 **Key GUI scripts:**
 
@@ -94,99 +181,55 @@ All 6 ablation variants trained and weights available:
 
 ---
 
-## 3. Security Issues (MUST FIX FIRST) 🚨
+## 3. Phase-by-Phase Action Plan
 
-API keys are hardcoded throughout the codebase. This is a security risk especially for a thesis project that may be shared/published.
+### Phase 0: Security Cleanup ✅ COMPLETE
 
-### 3.1 Hardcoded Secrets Found
+- All API keys moved to `.env` with `python-dotenv`
+- `.env.example` committed, `.env` gitignored
+- All Chinese comments translated to English
 
-| File                                                               | Secret                                                                                                      | Type                         |
-| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| `qwen_ros/scripts/qwen_call.py:20`                                 | `sk-184336ce18704d34a3b75e147039f05d`                                                                       | Aliyun DashScope API key     |
-| `qwen_ros/scripts/qwen_img_descrip.py:19`                          | `"Insert your API Key here"`                                                                                | Placeholder (needs real key) |
-| `jupiterobot2_qt/scripts/xf_tts.py:153-154`                        | APPID=`d6b3a8d9`, APIKey=`129ee0861c791e78c7ac3f8605019327`, APISecret=`MmJiOWZlNzMzOWZhZmIwZjhmZjEwMDI4`   | XFei TTS credentials         |
-| `jupiterobot2_qt/scripts/tts_qwen.py:145-146`                      | Same XFei credentials as above                                                                              | XFei TTS credentials         |
-| `jupiterobot2_apps/jupiterobot2_spark/scripts/spark_demo.py:35-37` | appid=`db457683`, api_secret=`NTg1ODBmM2I2ZDVjNDcyYTRiYjVkODlk`, api_key=`cad723033bbd927a479e062013dd4655` | iFlytek Spark LLM            |
-| `jupiterobot2_voice_xf/src/*.cpp:~337`                             | `appid = 2debcb39`                                                                                          | XFei voice SDK APPID         |
+### Phase 1: Complete Distill_v2 Training → Adversarial Evaluation (✅ Training Done, Eval Running)
 
-### 3.2 Solution: .env File + Config Loader
+**Goal:** All 6 distill_v2 runs complete. Adversarial evaluation in progress on 4 GPUs.
 
-Create:
+#### 1.1 Monitor Training
 
-- `py/jup/catkin_ws/src/.env` — all secrets (git-ignored)
-- `py/jup/catkin_ws/src/.env.example` — template with placeholders (committed)
-- Python config loader using `python-dotenv`
+```bash
+ssh -p 22 enoch@192.168.252.237 "cd /data2/enoch/ekd_coding_env/ultralytics && \
+  for v in full no_def no_freq no_patch no_cbam baseline; do \
+    csv=runs/classify/train_tbcr_final/tbcr/\${v}_small/distill_v2/results.csv; \
+    rows=\$(wc -l < \$csv 2>/dev/null || echo 0); \
+    echo \"\${v}: \$((rows-1))/100 epochs\"; done"
+```
+
+#### 1.2 Run Adversarial Evaluation (after all training completes)
+
+```bash
+ssh -p 22 enoch@192.168.252.237 "cd /data2/enoch/ekd_coding_env/ultralytics && \
+  source /data2/enoch/.virtualenvs/meddef_final/bin/activate && \
+  bash run/eval_tbcr_final.sh"
+```
+
+#### 1.3 Backend Deployment Policy
+
+Use a **dual-backend policy**:
+- Export ONNX where needed for lightweight deployment/compatibility
+- Use PyTorch for full-defense production inference
+- Keep backend selection dynamic in ROS (`.pt` → PyTorch, `.onnx` → ONNX)
+
+This keeps the system robust and not backend-limited.
+
+**Models verified:** full 96.43% (Normal 98.57%, TB 85.71%), baseline 95.95%  
+**FGSM robustness:** full 85% vs baseline 60% at ε=0.005
 
 ---
 
-## 4. Phase-by-Phase Action Plan
+### Phase 2: GUI Integration (In Progress)
 
-### Phase 0: Security Cleanup (Do This First)
+**Goal:** Deploy PyTorch models into `jupiterobot2_meddef` and integrate with PyQt5 GUI.
 
-**Goal:** Remove all hardcoded API keys, use `.env` file.
-
-```bash
-# Files to update:
-# 1. qwen_call.py     → os.getenv("DASHSCOPE_API_KEY")
-# 2. qwen_img_descrip.py → os.getenv("DASHSCOPE_API_KEY")
-# 3. xf_tts.py        → os.getenv("XF_APPID"), os.getenv("XF_API_KEY"), os.getenv("XF_API_SECRET")
-# 4. tts_qwen.py      → same XF env vars
-# 5. spark_demo.py    → os.getenv("SPARK_APPID"), os.getenv("SPARK_API_KEY"), os.getenv("SPARK_API_SECRET")
-# C++ files (voice_assistant.cpp etc.) → read from config file or ROS parameter server
-```
-
-**Files to create:**
-
-- `catkin_ws/src/.env` (gitignored)
-- `catkin_ws/src/.env.example` (committed)
-- `catkin_ws/src/.gitignore` (if not exists)
-
----
-
-### Phase 1: Wait for Evaluation + Export Models
-
-**Goal:** Once evaluation completes, export MedDef2 best model to deployment format.
-
-#### 1.1 Check Evaluation Status
-
-```bash
-ssh -p 22 enoch@192.168.252.237 "cd /data2/enoch/ekd_coding_env/ultralytics && bash run/eval_tbcr_final.sh --status"
-```
-
-#### 1.2 Export Model to ONNX (for inference on server/robot)
-
-```bash
-ssh -p 22 enoch@192.168.252.237 "cd /data2/enoch/ekd_coding_env/ultralytics && source /data2/enoch/.virtualenvs/meddef_final/bin/activate && python -c \"
-from ultralytics import YOLO
-model = YOLO('runs/classify/train/tbcr/full/weights/best.pt')
-model.export(format='onnx', imgsz=224, simplify=True)
-\""
-```
-
-**Export targets:**
-
-- `best.onnx` — for CPU inference or OpenVINO (good for robot deployment)
-- `best_torchscript.pt` — for pure PyTorch inference
-
-#### 1.3 Export Baseline for Comparison
-
-```bash
-# Export baseline too — needed to show adversarial vulnerability difference
-python -c "
-from ultralytics import YOLO
-for variant in ['full', 'no_def', 'baseline']:
-    model = YOLO(f'runs/classify/train/tbcr/{variant}/weights/best.pt')
-    model.export(format='onnx', imgsz=224, simplify=True, name=f'{variant}')
-"
-```
-
----
-
-### Phase 2: Create MedDef ROS Package
-
-**Goal:** A new ROS package `jupiterobot2_meddef` that integrates adversarial classification.
-
-#### 2.1 Package Structure
+#### 2.1 Package Structure (✅ Created)
 
 ```
 catkin_ws/src/jupiterobot2/jupiterobot2_meddef/
@@ -292,133 +335,153 @@ pip install faster-whisper
 
 ---
 
-### Phase 5: Thesis Datasets — Training the Remaining Models
+### Phase 5: Future Multi-Dataset Extension (Post-Thesis)
 
-**Goal:** Expand evaluation beyond TBCR to support the thesis claims.
+**Goal:** Extend MedDef-VISTA to additional datasets for future publications.
 
-#### 5.1 Priority Order
+**Note:** Current thesis uses **TBCR only** for all MedDef-VISTA experiments.
+MedDef (CNN, Chapter 3) uses ROCT and Chest X-Ray from the published paper.
 
-1. **CCTS** (CT Cancer — 4 classes, ~1000 images) — small, fast to train
-2. **SCISIC** (Skin cancer — 9 classes, ~2350 images) — medium
-3. **MULTIC** (Multi-cancer — 8 classes, ~40k images) — large, most comprehensive
+#### 5.1 Available Datasets for Future Work
 
-#### 5.2 Training Command (CCTS example)
+1. **MULTIC** (40k images, 8 cancer types — strongest generalization evidence)
+2. **CCTS** (CT cancer, 4 classes — different imaging modality)
+3. **SCISIC** (skin cancer, 9 classes — high class diversity)
+4. **DermNet** (23 classes — stress-tests scalability)
+5. **DermNet** (23 classes — stress-tests scalability)
+
+#### 5.2 Training Pipeline Per Dataset
 
 ```bash
-ssh -p 22 enoch@192.168.252.237 "cd /data2/enoch/ekd_coding_env/ultralytics && source /data2/enoch/.virtualenvs/meddef_final/bin/activate
-python train_meddef.py \
-  --data /data2/enoch/ekd_coding_env/meddef_winlab/processed_data/ccts \
-  --variant full --epochs 150 --batch 32 --device 0 \
-  --name full --project runs/classify/train/ccts"
+# For each dataset: train all 6 variants × stage1, then distill_v2
+# Reuse the same scheduler script pattern as distill_tbcr_final.sh
 ```
 
 ---
 
-### Phase 6: Paper 2 (New Paper)
+### Phase 6: LLMShield Development
 
-**Goal:** Write a second paper combining MedDef2 + new ideas for the thesis.
+**Goal:** Implement and evaluate the LLM adversarial defense framework.
 
-#### 6.1 Key Ideas to Combine
+#### 6.1 Architecture Implementation
 
-From Paper 1 (MedDef/ibmed):
+- Implement pre-inference pipeline: intent classifier + input sanitizer
+- Implement mid-inference: policy guardrails + constrained decoding
+- Implement post-inference: safety scorer + output auditor
+- Medical specialization: domain-aware defense for medical Q&A
 
-- DAAM (AFD + MFE + MSF) — architectural defense
-- Paradoxical pruning enhancement
-- Accuracy-robustness complementarity
+#### 6.2 Evaluation
 
-New ideas for Paper 2 (MedDef2+):
-
-- **Multi-dataset generalization** — TBCR, CCTS, SCISIC, MULTIC, DERMNET
-- **ViT backbone** (replacing ResNet) with CBAM + FrequencyDefense + PatchConsistency
-- **Knowledge distillation** for model compression while preserving defense
-- **Ablation study** across 6 variants — quantifying each component's contribution
-- **Interactive demo** — robot demo as system paper contribution
-
-#### 6.2 New Datasets for Second Paper
-
-Focus on datasets not used in Paper 1:
-
-- TBCR (TB detection) ← current evaluation
-- CCTS (CT lung cancer)
-- SCISIC (skin lesion — ISIC-based)
-- MULTIC (multi-organ cancer)
+- Attack benchmarks: AdvBench, JailbreakBench, medical prompts
+- Metrics: ASR reduction (target ≥60%), latency overhead (target ≤10%)
+- Comparison with existing approaches (Llama Guard, NeMo Guardrails)
 
 ---
 
-## 5. Immediate Next Steps (Priority Order)
+### Phase 7: Thesis Writing
 
-### Step 1: Fix API Keys (TODAY)
+**Goal:** Write all thesis chapters following the TOC at `py/latex/thesis/ujn_thesis/THESIS_TOC.md`.
 
-```bash
-cd py/jup/catkin_ws/src
-# Create .env and .env.example
-# Update qwen_call.py, qwen_img_descrip.py, xf_tts.py, tts_qwen.py, spark_demo.py
-```
+#### 7.1 Writing Order (Recommended)
 
-### Step 2: Push to Server
+1. **Chapter 3 (MedDef CNN)** — adapt from published paper `latex/ekd_papers/ibmed/main_anonymous.tex`
+2. **Chapter 4 (MedDef-VISTA)** — write after all distill_v2 + evaluation completes
+3. **Chapter 2 (Literature Review)** — build from Chapters 3–5 references
+4. **Chapter 5 (LLMShield)** — write after implementation + evaluation
+5. **Chapter 6 (System Integration)** — write after GUI demo working
+6. **Chapter 1 (Introduction)** — write last (overview of all contributions)
+7. **Chapter 7 (Conclusion)** — write last
 
-```bash
-# After API key cleanup:
-rsync -avz --exclude='.env' \
-  py/jup/catkin_ws/src/jupiterobot2/ \
-  enoch@192.168.252.237:/data2/enoch/ekd_coding_env/jup/catkin_ws/src/jupiterobot2/
-```
+#### 7.2 LaTeX Files
 
-### Step 3: Monitor Evaluation
+- **Template:** `py/latex/thesis/ujn_thesis/main.tex` (needs metadata update — currently has placeholder student info)
+- **Chapters:** `py/latex/thesis/ujn_thesis/chapter/ch1_introduction.tex` through `ch5_conclusion.tex`
+- **Note:** Current template has 5 chapters — need to expand to 7 for our thesis structure
 
-```bash
-ssh -p 22 enoch@192.168.252.237 "cd /data2/enoch/ekd_coding_env/ultralytics && bash run/eval_tbcr_final.sh --status"
-```
+### Phase 8: Paper 2 (New Paper)
 
-### Step 4: Export Models After Evaluation Completes
+**Goal:** Second publication combining MedDef-VISTA results.
 
-```bash
-ssh -p 22 enoch@192.168.252.237 "cd /data2/enoch/ekd_coding_env/ultralytics && source /data2/enoch/.virtualenvs/meddef_final/bin/activate && python -c '...'
-```
+- **Focus:** Multi-dataset ViT defense + defensive distillation findings
+- **Key contributions:** v1→v2 distillation insight, ablation across 6 variants, cross-dataset generalization
+- **Venue:** Target a medical AI or security conference/journal
 
-### Step 5: Create jupiterobot2_meddef Package
+### Phase 9: Web/Mobile Apps (Future)
 
-- Write `meddef_classifier.py` ROS node
-- Integrate with GUI
+**Goal:** Deploy defense models via CareSphere platform.
 
-### Step 6: Run Full System Test on Server
-
-```bash
-ssh -p 22 enoch@192.168.252.237 "source /opt/ros/noetic/setup.bash && source /data2/enoch/ekd_coding_env/jup/catkin_ws/devel/setup.bash && roslaunch jupiterobot2_qt launch_qt.launch"
-```
+- Web dashboard for medical image classification with defense visualization
+- Mobile app for on-device inference (ONNX → Core ML / TensorFlow Lite)
+- API for remote inference with LLMShield safety layer
 
 ---
 
-## 6. Key SSH Commands Reference
+## 4. Immediate Next Steps (Priority Order)
+
+### NOW: Adversarial Evaluation Running
+
+```bash
+# Monitor eval progress (4 variants on GPUs 0-3)
+ssh -p 22 enoch@192.168.252.237 "cd /data2/enoch/ekd_coding_env/ultralytics && \
+  for v in full no_def no_freq no_patch no_cbam baseline; do \
+    log=logs/tbcr_final_eval_distill_v2/\${v}_distill.log; \
+    [ -f \"\$log\" ] && echo \"\$v: \$(grep -c 'robust=' \"\$log\") attacks done\"; done"
+```
+
+### WHEN EVAL COMPLETES:
+
+1. Compile all adversarial robustness results into comparison tables
+2. Generate visualization plots for thesis Chapter 4
+3. Test X11 forwarding for GUI demo (XQuartz + `ssh -X`)
+4. Add MedDef button to Robot_main.py GUI
+
+### WHILE WAITING:
+
+1. Start writing Chapter 3 (MedDef CNN paper content → thesis chapter)
+2. Update `main.tex` metadata (student name, title, supervisor)
+3. Begin LLMShield implementation in `py/llm/project0/`
+
+---
+
+## 5. Key SSH Commands Reference
 
 ```bash
 # Check GPU / training status
 ssh -p 22 enoch@192.168.252.237 "nvidia-smi"
 
-# Check evaluation progress
-ssh -p 22 enoch@192.168.252.237 "cd /data2/enoch/ekd_coding_env/ultralytics && bash run/eval_tbcr_final.sh --status"
+# Check distill_v2 progress
+ssh -p 22 enoch@192.168.252.237 "cd /data2/enoch/ekd_coding_env/ultralytics && \
+  for v in full no_def no_freq no_patch no_cbam baseline; do \
+    csv=runs/classify/train_tbcr_final/tbcr/\${v}_small/distill_v2/results.csv; \
+    rows=\$(wc -l < \$csv 2>/dev/null || echo 0); \
+    echo \"\${v}: \$((rows-1))/100 epochs\"; done"
 
-# Full evaluation sweep progress
-ssh -p 22 enoch@192.168.252.237 "cd /data2/enoch/ekd_coding_env/ultralytics && bash run/eval_tbcr_final.sh --watch"
+# Export ONNX (optional fallback / deployment benchmark)
+ssh -p 22 enoch@192.168.252.237 "cd /data2/enoch/ekd_coding_env/ultralytics && \
+  source /data2/enoch/.virtualenvs/meddef_final/bin/activate && \
+  bash run/export_onnx.sh"
 
-# Check master log
-ssh -p 22 enoch@192.168.252.237 "tail -20 /data2/enoch/ekd_coding_env/ultralytics/logs/tbcr_final_eval/master.log"
+# Launch GUI (needs XQuartz on Mac + X11 forwarding)
+ssh -X -C -p 22 enoch@192.168.252.237
+# Then on server:
+export MAMBA_ROOT_PREFIX=/data2/enoch/micromamba
+eval "$(~/bin/micromamba shell hook -s bash)"
+micromamba activate ros_noetic
+export LD_LIBRARY_PATH=$CONDA_PREFIX/lib:$LD_LIBRARY_PATH
+source ~/ekd_coding_env/jup/catkin_ws/devel/setup.bash
+roslaunch jupiterobot2_qt launch_qt.launch
 
-# Check distillation status
-ssh -p 22 enoch@192.168.252.237 "cd /data2/enoch/ekd_coding_env/ultralytics && bash run/distill_tbcr_final.sh --status 2>/dev/null"
-
-# Launch GUI (needs display, use X11 forwarding)
-ssh -X -p 22 enoch@192.168.252.237 "source /opt/ros/noetic/setup.bash && source ~/ekd_coding_env/jup/catkin_ws/devel/setup.bash && roslaunch jupiterobot2_qt launch_qt.launch"
-
-# Rebuild catkin workspace
-ssh -p 22 enoch@192.168.252.237 "cd /data2/enoch/ekd_coding_env/jup/catkin_ws && source /opt/ros/noetic/setup.bash && catkin_make 2>&1 | tail -20"
+# Rebuild catkin workspace (using micromamba ros_noetic)
+ssh -p 22 enoch@192.168.252.237 "export MAMBA_ROOT_PREFIX=/data2/enoch/micromamba && \
+  eval \"\$(~/bin/micromamba shell hook -s bash)\" && micromamba activate ros_noetic && \
+  cd /data2/enoch/ekd_coding_env/jup/catkin_ws && catkin_make 2>&1 | tail -20"
 
 # Push local src changes to server
 rsync -avz -e "ssh -p 22" \
   /Users/ekd/Documents/coding/py/jup/catkin_ws/src/jupiterobot2/ \
   enoch@192.168.252.237:/data2/enoch/ekd_coding_env/jup/catkin_ws/src/jupiterobot2/
 
-# Sync ultralytics training scripts to server
+# Sync ultralytics scripts to server
 rsync -avz -e "ssh -p 22" \
   /Users/ekd/Documents/coding/py/ultralytics/ \
   enoch@192.168.252.237:/data2/enoch/ekd_coding_env/ultralytics/ \
@@ -427,131 +490,93 @@ rsync -avz -e "ssh -p 22" \
 
 ---
 
-## 7. Architecture Summary (Full System)
+## 6. Architecture Summary
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                  JupiterRobot2 ROS System                        │
-│                                                                   │
-│  ┌──────────────┐    ┌──────────────┐    ┌────────────────────┐ │
-│  │ Camera       │    │ YOLOv5       │    │ MedDef2 Classifier │ │
-│  │ (Astra)      │───▶│ Mask/Object  │    │ (TBCR / CCTS)      │ │
-│  │              │    │ Detection    │    │ full + baseline     │ │
-│  └──────────────┘    └──────────────┘    └────────────────────┘ │
-│         │                   │                       │            │
-│         └──────────────────▶│◀─────────── ROS ──────┘            │
-│                             ▼                                     │
-│  ┌──────────────────────────────────────────────────────────┐   │
-│  │                PyQt5 Main Window (Robot_main.py)          │   │
-│  │  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌────────────┐  │   │
-│  │  │ Camera   │ │ Qwen LLM │ │ Defense  │ │ Nav/Arm    │  │   │
-│  │  │ View     │ │ Chat     │ │ Demo     │ │ Control    │  │   │
-│  │  └──────────┘ └──────────┘ └──────────┘ └────────────┘  │   │
-│  └──────────────────────────────────────────────────────────┘   │
-│         │                   │                                     │
-│         ▼                   ▼                                     │
-│  ┌──────────────┐    ┌──────────────────────────┐               │
-│  │ XFei TTS     │    │ Qwen3-32B LLM            │               │
-│  │ Speech Out   │    │ (DashScope API)           │               │
-│  └──────────────┘    └──────────────────────────┘               │
-│                                                                   │
-│  ┌─────────────────────────────────────────────────────────┐    │
-│  │ XFei IAT / Whisper STT → /voiceWords → /qwen_in         │    │
-│  └─────────────────────────────────────────────────────────┘    │
-└─────────────────────────────────────────────────────────────────┘
-
-GPU Server (192.168.252.237) — 4× Tesla T4
-├── MedDef2 Training/Evaluation (ongoing)
-├── ROS runtime (catkin_ws)
-└── Model weights: runs/classify/train/tbcr/{variant}/weights/best.pt
+┌─────────────────── THESIS: Unified Adversarial Defense ───────────────────┐
+│                                                                            │
+│   Track 1: MedDef (CNN)         Track 2: MedDef-VISTA (ViT)              │
+│   ├── ResNet + DAAM             ├── ViT + CBAM + FreqDef + PatchCon      │
+│   ├── AFD + MFE + MSF           ├── DefenseModule                        │
+│   ├── Pruning paradox           ├── Defensive distillation (T=50,α=0.9)  │
+│   ├── ROCT + Chest X-Ray        ├── TBCR + MULTIC + CCTS + SCISIC       │
+│   └── Published ✅              └── Training 🔄                          │
+│                                                                            │
+│   Track 3: LLMShield (LLM)     Integration: JupiterRobot2               │
+│   ├── Pre/Mid/Post inference     ├── ROS 1 Noetic + PyQt5               │
+│   ├── Intent → Guardrail → Audit ├── Dynamic backend (.pt/.onnx)         │
+│   ├── Medical specialization     ├── Adversarial demo GUI tab            │
+│   └── Planned 📋                └── Models verified ✅                   │
+│                                                                            │
+│   Server: 192.168.252.237 — 4× Tesla T4 GPUs                             │
+│   Thesis: py/latex/thesis/ujn_thesis/                                     │
+│   TOC: py/latex/thesis/ujn_thesis/THESIS_TOC.md                          │
+└────────────────────────────────────────────────────────────────────────────┘
 ```
 
----
-
-## 8. MedDef2 Architecture (Key Technical Details)
-
-### DAAM Components (Defense-Aware Attention Mechanism)
-
-1. **CBAM** — Channel + Spatial attention (squeezes adversarial noise)
-2. **FrequencyDefense** — Filters high-frequency adversarial perturbations
-3. **PatchConsistency** — Enforces cross-patch consistency (kills patch attacks)
-4. **DefenseModule** — Core adversarial feature suppression module
-
-### 6 Ablation Variants
+### MedDef-VISTA Ablation Matrix
 
 | Variant    | CBAM | FreqDef | PatchCon | DefMod | Purpose                  |
 | ---------- | :--: | :-----: | :------: | :----: | ------------------------ |
-| `full`     |  ✓   |    ✓    |    ✓     |   ✓    | Best defense             |
+| `full`     |  ✓   |    ✓    |    ✓     |   ✓    | Full defense             |
 | `no_def`   |  ✓   |    ✓    |    ✓     |   ✗    | Without DefenseModule    |
 | `no_freq`  |  ✓   |    ✗    |    ✓     |   ✓    | Without FrequencyDefense |
 | `no_patch` |  ✓   |    ✓    |    ✗     |   ✓    | Without PatchConsistency |
 | `no_cbam`  |  ✗   |    ✓    |    ✓     |   ✓    | Without CBAM             |
 | `baseline` |  ✗   |    ✗    |    ✗     |   ✗    | Pure ViT (control)       |
 
-### Model Specs (small depth)
+---
 
-- Parameters: ~3.4M (small) to ~86M (large)
-- Input: 224×224 RGB
-- Training config: AdamW, lr=0.001, cosine LR, batch=32, 150 epochs
-- Augmentation: RandAugment, MixUp (0.2), CutMix (0.1), random erasing (0.4)
+## 7. Codebase Map
+
+| Component          | Location                      | Key Files                                                          |
+| ------------------ | ----------------------------- | ------------------------------------------------------------------ |
+| MedDef (CNN)       | `py/meddef_winlab/`           | `model/meddef/resnet/meddef1/meddef1.py` + ablation variants       |
+| MedDef Paper       | `latex/ekd_papers/ibmed/`     | `main_anonymous.tex`                                               |
+| MedDef-VISTA (ViT) | `py/ultralytics/`             | `ultralytics/models/meddef/meddef2/variants.py`, `distillation.py` |
+| Training/Export    | `py/ultralytics/run/`         | `distill_tbcr_final.sh`, `export_onnx.sh`, `eval_tbcr_final.sh`    |
+| LLMShield          | `py/llm/project0/`            | `llmshield/`, `shared/`, `meddef/`                                 |
+| GUI/Robot          | `py/jup/catkin_ws/src/`       | `jupiterobot2_meddef/`, `jupiterobot2_qt/`, `qwen_ros/`            |
+| Thesis LaTeX       | `py/latex/thesis/ujn_thesis/` | `main.tex`, `chapter/`, `THESIS_TOC.md`                            |
+| Master Plan        | `py/jup/`                     | `THESIS_MASTER_PLAN.md` (this file)                                |
 
 ---
 
-## 9. Files to Create / Modify (Checklist)
+## 8. Checklist
 
-### Security Fix
+### ✅ Completed
 
-- [ ] `catkin_ws/src/.env` — secrets file (gitignored)
-- [ ] `catkin_ws/src/.env.example` — template (committed)
-- [ ] `catkin_ws/src/.gitignore` — ignore .env
-- [ ] `qwen_call.py` — use `os.getenv("DASHSCOPE_API_KEY")`
-- [ ] `qwen_img_descrip.py` — use `os.getenv("DASHSCOPE_API_KEY")`
-- [ ] `xf_tts.py` — use env vars for APPID/APIKey/APISecret
-- [ ] `tts_qwen.py` — use env vars for APPID/APIKey/APISecret
-- [ ] `spark_demo.py` — use env vars
+- [x] Security cleanup: API keys → `.env`
+- [x] Chinese→English translation
+- [x] `jupiterobot2_meddef` ROS package created
+- [x] Thesis TOC written
+- [x] ONNX export script created
+- [x] Master plan updated for all 3 tracks
+- [x] Distill_v2 training: all 6/6 complete (100 epochs each)
+- [x] Server env: micromamba + ROS Noetic + PyTorch CPU + PyQt5 (no sudo)
+- [x] Backend policy defined: PyTorch-first + ONNX optional fallback
+- [x] ROS scripts rewritten as dual-backend: `meddef_classifier.py`, `adversarial_demo.py`
+- [x] Catkin workspace built on server
+- [x] GitHub pushed: ultralytics (7d6febb), catkin_ws (3453295)
 
-### New Package: jupiterobot2_meddef
+### 🔄 In Progress
 
-- [ ] `CMakeLists.txt`
-- [ ] `package.xml`
-- [ ] `scripts/meddef_classifier.py` — MedDef2 ONNX inference ROS node
-- [ ] `scripts/adversarial_demo.py` — attack + defense comparison
-- [ ] `scripts/config_loader.py` — load .env / ROS params
-- [ ] `launch/meddef_demo.launch`
+- [ ] Adversarial evaluation (4 variants running on GPUs 0-3, 2 queued)
+- [ ] X11 forwarding setup (XQuartz installing on Mac)
+- [ ] MedDef button integration in GUI (Robot_main.py, cmds.py)
 
-### GUI Updates (Robot_main.py)
+### 📋 Next Up
 
-- [ ] Add MedDef result subscriber
-- [ ] Add defense demo panel/tab
-- [ ] Show clean vs adversarial vs defended results
-
-### STT Upgrade
-
-- [ ] `scripts/faster_whisper_stt.py` — Whisper STT node (server GPU)
-- [ ] `launch/whisper_stt.launch`
-
----
-
-## 10. Notes on Thesis Structure
-
-**Thesis Title (Draft):** "MedDef2: Multi-Component Defense-Aware Vision Transformers for Adversarial Robustness in Medical Image Classification"
-
-**Chapters:**
-
-1. Introduction — adversarial threat in medical AI
-2. Related Work — adversarial attacks, ViT, medical imaging AI
-3. MedDef Architecture — DAAM components, ViT backbone, pruning
-4. Datasets & Preprocessing — 5+ medical imaging datasets
-5. Experiments & Results — ablation study, multi-dataset evaluation
-6. System Integration — robot demo, real-world deployment
-7. Conclusion — contributions, future work
-
-**Key Claims to Support:**
-
-1. ViT + DAAM resolves accuracy-robustness trade-off
-2. Each DAAM component contributes independently (ablation)
-3. Knowledge distillation preserves defense while compressing
-4. System works in real-time on resource-constrained hardware (robot demo)
+- [ ] Test X11 forwarding: `ssh -X` → launch PyQt5 GUI from server
+- [ ] Add MedDef button to Robot_main.py GUI (Computer Vision tab)
+- [ ] Update `main.tex` metadata (student name, title, supervisor)
+- [ ] Write Chapter 3 (MedDef CNN — from published paper)
+- [ ] Write Chapter 4 (MedDef-VISTA — after eval results)
+- [ ] Implement LLMShield core pipeline
+- [ ] Multi-dataset training (MULTIC, CCTS, SCISIC)
+- [ ] GUI defense demo integration
+- [ ] Write remaining thesis chapters
+- [ ] Paper 2 submission
 
 ---
 
